@@ -1,26 +1,96 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #120c09;
+  --foreground: #fff7e7;
+  --ember: #f6a21a;
+  --copper: #b75322;
+  --bone: #fff1d2;
+  --ink: #120c09;
+  --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-bricolage);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-bricolage), Arial, Helvetica, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background: rgba(246, 162, 26, 0.35);
+  color: var(--bone);
+}
+
+.hero-grain {
+  position: relative;
+}
+
+.hero-grain::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  opacity: 0.32;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255, 216, 142, 0.16), transparent 32rem),
+    radial-gradient(circle at 82% 12%, rgba(183, 83, 34, 0.18), transparent 28rem),
+    linear-gradient(120deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 8px);
+  mix-blend-mode: screen;
+}
+
+.hero-enter {
+  animation: hero-enter 900ms var(--ease-out-expo) both;
+}
+
+.hero-enter-delayed {
+  animation: hero-enter 1100ms var(--ease-out-expo) 120ms both;
+}
+
+.slow-drift {
+  animation: slow-drift 11s ease-in-out infinite alternate;
+}
+
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes slow-drift {
+  from {
+    transform: translate3d(0, 0, 0) rotate(-0.4deg) scale(1);
+  }
+
+  to {
+    transform: translate3d(0, -10px, 0) rotate(0.4deg) scale(1.015);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-enter,
+  .hero-enter-delayed,
+  .slow-drift {
+    animation: none;
+  }
 }

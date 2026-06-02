@@ -39,7 +39,7 @@ export default function ZambombaGame({ onSubmitted }: { onSubmitted: () => void 
   const [saving, setSaving] = useState(false);
   const [armed, setArmed] = useState(false); // se ha hecho la primera rep
   const [dbg, setDbg] = useState<{ sees: boolean; value: number; range: number; phase: string; active: string | null; tensors: number; err: string | null } | null>(null);
-  const [debug, setDebug] = useState(true);
+  const [debug, setDebug] = useState(false);
 
   const phaseRef = useRef<Phase>("idle");
   useEffect(() => {
@@ -89,13 +89,15 @@ export default function ZambombaGame({ onSubmitted }: { onSubmitted: () => void 
   // Cuenta atrás 3..2..1
   useEffect(() => {
     if (phase !== "countdown") return;
-    if (countdown <= 0) {
-      startTimeRef.current = 0;
-      lastRepTimeRef.current = 0;
-      setPhase("playing");
-      return;
-    }
-    const t = setTimeout(() => setCountdown((c) => c - 1), 700);
+    const t = setTimeout(() => {
+      if (countdown <= 1) {
+        startTimeRef.current = 0;
+        lastRepTimeRef.current = 0;
+        setPhase("playing");
+        return;
+      }
+      setCountdown((c) => c - 1);
+    }, 700);
     return () => clearTimeout(t);
   }, [phase, countdown]);
 
@@ -175,9 +177,9 @@ export default function ZambombaGame({ onSubmitted }: { onSubmitted: () => void 
 
   // Limpieza de la cámara al desmontar
   useEffect(() => {
+    const video = videoRef.current;
     return () => {
-      const v = videoRef.current;
-      const s = v?.srcObject as MediaStream | undefined;
+      const s = video?.srcObject as MediaStream | undefined;
       s?.getTracks().forEach((t) => t.stop());
     };
   }, []);
@@ -198,7 +200,7 @@ export default function ZambombaGame({ onSubmitted }: { onSubmitted: () => void 
   };
 
   const share = async () => {
-    const text = `He aguantado ${elapsed.toFixed(1)}s dándole al palo en el ZAMBÓMETRO 🪘 (${reps} subidas y bajadas). ¿Aguantas más?`;
+    const text = `He aguantado ${elapsed.toFixed(1)}s dándole al palo en el ZAMBÓMETRO (${reps} subidas y bajadas). ¿Aguantas más?`;
     try {
       if (navigator.share) await navigator.share({ title: "ZAMBÓMETRO", text });
       else {
@@ -211,31 +213,38 @@ export default function ZambombaGame({ onSubmitted }: { onSubmitted: () => void 
   };
 
   return (
-    <div className="w-full max-w-xl mx-auto">
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-black ring-2 ring-amber-500/40 shadow-2xl">
+    <div className="w-full">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-white/10 bg-black shadow-[0_34px_100px_rgba(0,0,0,0.5)]">
         <video ref={videoRef} playsInline muted className="hidden" />
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full object-cover" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_42%,rgba(0,0,0,0.55)),linear-gradient(180deg,rgba(0,0,0,0.08),rgba(0,0,0,0.28))]" />
 
         {/* HUD */}
         {(phase === "playing" || phase === "over") && (
           <div className="absolute left-0 right-0 top-0 flex items-start justify-between p-4">
-            <div className="rounded-2xl bg-black/60 px-4 py-2 backdrop-blur">
-              <div className="text-xs uppercase tracking-widest text-amber-300">Aguante</div>
-              <div className="font-mono text-3xl font-black text-white tabular-nums">
+            <div className="rounded-2xl border border-white/10 bg-black/55 px-4 py-3 backdrop-blur-md">
+              <div className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--ember)]">
+                Aguante
+              </div>
+              <div className="font-mono text-3xl font-black text-[var(--bone)] tabular-nums">
                 {elapsed.toFixed(1)}<span className="text-lg">s</span>
               </div>
             </div>
-            <div className="rounded-2xl bg-black/60 px-4 py-2 text-right backdrop-blur">
-              <div className="text-xs uppercase tracking-widest text-amber-300">Reps</div>
-              <div className="font-mono text-3xl font-black text-white tabular-nums">{reps}</div>
+            <div className="rounded-2xl border border-white/10 bg-black/55 px-4 py-3 text-right backdrop-blur-md">
+              <div className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--ember)]">
+                Zambombazos
+              </div>
+              <div className="font-mono text-3xl font-black text-[var(--bone)] tabular-nums">
+                {reps}
+              </div>
             </div>
           </div>
         )}
 
         {phase === "playing" && !armed && (
           <div className="absolute inset-x-0 bottom-6 text-center">
-            <span className="rounded-full bg-amber-500 px-4 py-2 text-sm font-bold text-black animate-pulse">
-              ¡Empieza a darle al palo para arrancar el reloj! ⬆️⬇️
+            <span className="inline-flex rounded-full bg-[var(--ember)] px-4 py-2 text-sm font-black text-[var(--ink)] shadow-[0_18px_40px_rgba(246,162,26,0.28)] animate-pulse">
+              Primer zambombazo para arrancar el reloj
             </span>
           </div>
         )}
@@ -257,71 +266,88 @@ export default function ZambombaGame({ onSubmitted }: { onSubmitted: () => void 
         )}
 
         {phase === "countdown" && (
-          <div className="absolute inset-0 grid place-items-center bg-black/50">
-            <div className="text-9xl font-black text-amber-400 drop-shadow-lg">{countdown}</div>
+          <div className="absolute inset-0 grid place-items-center bg-black/55 backdrop-blur-sm">
+            <div className="font-mono text-9xl font-black text-[var(--ember)] drop-shadow-lg">
+              {countdown}
+            </div>
           </div>
         )}
 
         {phase === "loading" && (
-          <div className="absolute inset-0 grid place-items-center bg-black/70 text-center">
-            <div className="text-amber-300 animate-pulse">Cargando el modelo de visión… 🪘</div>
+          <div className="absolute inset-0 grid place-items-center bg-black/75 text-center backdrop-blur-sm">
+            <div className="max-w-xs text-lg font-bold text-[var(--bone)] animate-pulse">
+              Calibrando el modelo de visión…
+            </div>
           </div>
         )}
 
         {(phase === "idle" || phase === "ready") && (
-          <div className="absolute inset-0 grid place-items-center bg-gradient-to-b from-amber-900/30 to-black/60 text-center p-6">
+          <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_center,rgba(246,162,26,0.18),transparent_20rem),linear-gradient(180deg,rgba(0,0,0,0.18),rgba(0,0,0,0.72))] p-6 text-center">
             {phase === "idle" ? (
-              <button
-                onClick={start}
-                className="rounded-full bg-amber-500 px-8 py-4 text-xl font-black text-black transition hover:scale-105 hover:bg-amber-400"
-              >
-                🎥 Encender cámara
-              </button>
+              <div>
+                <p className="mb-5 max-w-md text-lg text-white/60">
+                  Activa la cámara cuando estés listo. Necesitamos verte de cuerpo entero.
+                </p>
+                <button
+                  onClick={start}
+                  className="rounded-full bg-[var(--ember)] px-8 py-4 text-xl font-black text-[var(--ink)] shadow-[0_22px_60px_rgba(246,162,26,0.24)] transition hover:scale-[1.02] hover:bg-[#ffc247] active:scale-[0.98]"
+                >
+                  Activar cámara
+                </button>
+              </div>
             ) : (
-              <button
-                onClick={beginCountdown}
-                className="rounded-full bg-amber-500 px-10 py-5 text-2xl font-black text-black transition hover:scale-105 hover:bg-amber-400"
-              >
-                🪘 ¡A DARLE AL PALO!
-              </button>
+              <div>
+                <p className="mb-5 max-w-md text-lg text-white/60">
+                  Cámara lista. Asegura amplitud: mano arriba, mano abajo, sin quedarse quieto.
+                </p>
+                <button
+                  onClick={beginCountdown}
+                  className="rounded-full bg-[var(--ember)] px-10 py-5 text-2xl font-black text-[var(--ink)] shadow-[0_22px_60px_rgba(246,162,26,0.24)] transition hover:scale-[1.02] hover:bg-[#ffc247] active:scale-[0.98]"
+                >
+                  Empezar reto
+                </button>
+              </div>
             )}
           </div>
         )}
 
         {phase === "over" && (
-          <div className="absolute inset-0 grid place-items-center bg-black/80 p-6 text-center">
+          <div className="absolute inset-0 grid place-items-center bg-black/80 p-6 text-center backdrop-blur-sm">
             <div className="w-full max-w-sm space-y-4">
-              <div className="text-sm uppercase tracking-widest text-amber-400">Se acabó</div>
-              <div className="font-mono text-6xl font-black text-white">
+              <div className="text-sm font-bold uppercase tracking-[0.28em] text-[var(--ember)]">
+                Se acabó
+              </div>
+              <div className="font-mono text-6xl font-black text-[var(--bone)]">
                 {elapsed.toFixed(1)}s
               </div>
-              <div className="text-amber-200">{reps} subidas y bajadas</div>
+              <div className="text-[var(--ember)]">{reps} subidas y bajadas validadas</div>
               <p className="text-lg font-bold text-white">{tier(elapsed)}</p>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Tu nombre para el ranking"
                 maxLength={24}
-                className="w-full rounded-xl bg-white/10 px-4 py-3 text-center text-white placeholder-white/40 outline-none ring-1 ring-white/20 focus:ring-amber-400"
+                className="w-full rounded-2xl bg-white/10 px-4 py-3 text-center text-white placeholder-white/40 outline-none ring-1 ring-white/20 transition focus:ring-[var(--ember)]"
               />
               <div className="flex gap-2">
                 <button
                   onClick={handleSubmit}
                   disabled={saving}
-                  className="flex-1 rounded-xl bg-amber-500 px-4 py-3 font-black text-black transition hover:bg-amber-400 disabled:opacity-50"
+                  className="flex-1 rounded-2xl bg-[var(--ember)] px-4 py-3 font-black text-[var(--ink)] transition hover:bg-[#ffc247] disabled:opacity-50"
                 >
-                  {saving ? "Guardando…" : "🏆 Al ranking"}
+                  {saving ? "Guardando…" : "Subir al ranking"}
                 </button>
                 <button
                   onClick={share}
-                  className="rounded-xl bg-white/10 px-4 py-3 font-bold text-white ring-1 ring-white/20 hover:bg-white/20"
+                  className="rounded-2xl bg-white/10 px-4 py-3 font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
+                  aria-label="Compartir resultado"
                 >
-                  📤
+                  Share
                 </button>
               </div>
               <button
                 onClick={beginCountdown}
-                className="w-full text-sm text-white/60 underline hover:text-white"
+                className="w-full text-sm font-bold text-white/60 underline underline-offset-4 hover:text-white"
               >
                 Reintentar sin guardar
               </button>
@@ -334,9 +360,9 @@ export default function ZambombaGame({ onSubmitted }: { onSubmitted: () => void 
 
       <button
         onClick={() => setDebug((d) => !d)}
-        className="mt-2 text-xs text-white/40 underline hover:text-white/70"
+        className="mt-3 text-xs text-white/30 underline underline-offset-4 hover:text-white/60"
       >
-        {debug ? "🐞 ocultar debug" : "🐞 mostrar debug"}
+        {debug ? "Ocultar diagnóstico" : "Mostrar diagnóstico"}
       </button>
     </div>
   );
@@ -360,7 +386,7 @@ function drawSkeleton(ctx: CanvasRenderingContext2D, pose: Pose, w: number) {
   const mx = (x: number) => w - x; // espejo horizontal
 
   ctx.lineWidth = 4;
-  ctx.strokeStyle = "rgba(251,191,36,0.9)";
+  ctx.strokeStyle = "rgba(246,162,26,0.92)";
   for (const [a, b] of EDGES) {
     const ka = byName[a];
     const kb = byName[b];
@@ -375,7 +401,7 @@ function drawSkeleton(ctx: CanvasRenderingContext2D, pose: Pose, w: number) {
     const k = byName[name];
     if (k && (k.score ?? 0) > 0.3) {
       ctx.beginPath();
-      ctx.fillStyle = "#f59e0b";
+      ctx.fillStyle = "#f6a21a";
       ctx.arc(mx(k.x), k.y, 10, 0, Math.PI * 2);
       ctx.fill();
     }
